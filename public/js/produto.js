@@ -5,7 +5,7 @@
   const produtoId = Number(params.get('id'));
   let produto = null;
   let reservaAtual = null;
-  let reservaHoras = 48;
+  let reservaHoras = 24;
   let whatsappNumero = '5548984443883';
   let modoCompra = false;
 
@@ -226,9 +226,9 @@
     }
 
     if (produto.status === 'reservado') {
-      bloco.innerHTML = `<p class="suave">Já existe um interessado com reserva ativa. Você pode entrar na fila e será avisado se o item for liberado.</p>`;
+      bloco.innerHTML = `<p class="suave">Já existe um interessado com reserva ativa. Você pode entrar na lista de interessados: a ordem de reserva é respeitada e, se quem reservou não confirmar a compra em até ${reservaHoras} horas, avisaremos o próximo da lista.</p>`;
     } else {
-      bloco.innerHTML = '<p class="suave">Ao demonstrar interesse, o item fica reservado para você por 48 horas.</p>';
+      bloco.innerHTML = `<p class="suave">Ao demonstrar interesse, o item fica reservado para você por até ${reservaHoras} horas.</p>`;
     }
     formulario.classList.remove('oculto');
     $('tituloReserva').textContent = modoCompra ? 'Comprar agora' : 'Tenho interesse';

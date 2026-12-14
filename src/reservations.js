@@ -90,7 +90,7 @@ function criarServico({ db, reservaHoras }) {
   }
 
   /**
-   * Registra interesse de um comprador. Se o produto estiver livre, a reserva fica ativa por 48h.
+   * Registra interesse de um comprador. Se o produto estiver livre, a reserva fica ativa por `reservaHoras` (padrão 24 h).
    * Caso contrário, entra na fila de espera.
    */
   function registrarInteresse({ productId, nome, telefone, agora = new Date() }) {

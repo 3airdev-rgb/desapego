@@ -301,3 +301,5 @@ header.topo h1.topo-titulo { margin: 0; display: flex; }
 .entrega-card { font-weight: 700; color: var(--laranja-escuro); font-size: .92rem; }
 .visualizacoes { display: inline-block; color: var(--suave); font-size: .82rem; margin-left: 6px; }
 .cartao .visualizacoes { display: block; margin: 4px 0 0; }
+.aviso-reserva { margin: 10px 0 16px; }
+.aviso-reserva p { margin: 4px 0 0; }

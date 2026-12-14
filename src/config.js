@@ -80,7 +80,7 @@ const config = {
   adminPassword: process.env.ADMIN_PASSWORD || '',
 
   // Reserva: tempo em horas que um interessado mantém o item reservado.
-  reservaHoras: num('RESERVA_HORAS', 48),
+  reservaHoras: num('RESERVA_HORAS', 24),
 
   // WhatsApp do vendedor, em formato internacional sem símbolos.
   whatsappNumero: (process.env.WHATSAPP_NUMERO || '5548984443883').replace(/\D/g, ''),

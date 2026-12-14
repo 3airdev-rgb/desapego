@@ -1,6 +1,6 @@
 # DESAPEGO
 
-Vitrine de itens usados para vizinhos do condomínio. Cada item tem fotos em carrossel, preço à vista, parcelamento em até 6x (custo repassado ao comprador) e reserva de 48 horas com fila de interessados.
+Vitrine de itens usados para vizinhos do condomínio. Cada item tem fotos em carrossel, preço à vista, parcelamento em até 6x (custo repassado ao comprador) e reserva de até 24 horas com fila de interessados.
 
 ## Requisitos
 
@@ -62,7 +62,7 @@ Cobrem cálculo de parcelamento, payload Pix com CRC, regras de reserva e fila, 
 | `ADMIN_PASSWORD` | Senha do painel (obrigatória) |
 | `PUBLIC_BASE_URL` | Endereço público; use `https://` em produção |
 | `DATA_DIR` | Banco SQLite e fotos (fora do código em produção) |
-| `RESERVA_HORAS` | Duração da reserva (padrão 48) |
+| `RESERVA_HORAS` | Duração da reserva em horas (padrão 24) |
 | `WHATSAPP_NUMERO` | Número do vendedor com DDI e DDD |
 | `PIX_CHAVE` | Chave Pix estática (conta Inter); sem ela, o Pix fica desativado |
 | `MP_ACCESS_TOKEN` | Credencial do Mercado Pago |

@@ -55,5 +55,18 @@
     }
   }
 
+  // O prazo da reserva vem da configuração do servidor (RESERVA_HORAS); o HTML traz 24 como padrão.
+  async function prazoReserva() {
+    try {
+      const cfg = await (await fetch('/api/config')).json();
+      if (cfg.reservaHoras) {
+        document.querySelectorAll('.horas-reserva').forEach((s) => { s.textContent = cfg.reservaHoras; });
+      }
+    } catch (erro) {
+      // Mantém o padrão do HTML.
+    }
+  }
+
+  prazoReserva();
   carregar();
 })();
