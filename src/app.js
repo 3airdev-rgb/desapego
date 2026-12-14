@@ -214,6 +214,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       descricao: produto.descricao,
       prazoEntrega: produto.prazo_entrega,
       status: produto.status,
+      visualizacoes: produto.visualizacoes,
       fotos: fotosPublicas(produto.id),
       filaTamanho: sel.filaTamanho.get(produto.id).n,
       reservaExpiraEm: ativa ? ativa.expira_em : null,
@@ -235,6 +236,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       prazoEntrega: produto.prazo_entrega,
       status: produto.status,
       publicado: produto.publicado === 1,
+      visualizacoes: produto.visualizacoes,
       fotos: fotosPublicas(produto.id),
       filaTamanho: sel.filaTamanho.get(produto.id).n,
     };
@@ -288,6 +290,29 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
     const produto = sel.produtoPublicado.get(Number(req.params.id));
     if (!produto) return res.status(404).json({ erro: 'Produto não encontrado' });
     return res.json(produtoPublico(produto));
+  });
+
+  // Visualização da página do produto: conta uma vez por navegador a cada 24 h (cookie por item)
+  // e ignora o administrador logado, para que as conferências no site não inflem o número.
+  const JANELA_VISUALIZACAO_MS = 24 * 3600 * 1000;
+  const incrementarVisualizacao = db.prepare(
+    'UPDATE products SET visualizacoes = visualizacoes + 1 WHERE id = ? AND publicado = 1'
+  );
+
+  app.post('/api/produtos/:id/visualizacao', (req, res) => {
+    const produtoId = Number(req.params.id);
+    const produto = sel.produtoPublicado.get(produtoId);
+    if (!produto) return res.status(404).json({ erro: 'Produto não encontrado' });
+    const nomeCookie = `visto_${produtoId}`;
+    const sessaoAdmin = req.cookies.admin_sessao;
+    const ehAdmin = Boolean(
+      config.adminPassword && sessaoAdmin && iguais(sessaoAdmin, assinarSessaoAdmin(config.adminPassword))
+    );
+    if (!ehAdmin && !req.cookies[nomeCookie]) {
+      incrementarVisualizacao.run(produtoId);
+      res.cookie(nomeCookie, '1', cookieOpcoes(JANELA_VISUALIZACAO_MS));
+    }
+    return res.json({ visualizacoes: sel.produto.get(produtoId).visualizacoes });
   });
 
   app.post(

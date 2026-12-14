@@ -454,3 +454,47 @@ test('escolher Pix ou WhatsApp fixa a reserva, bloqueia outros e o Pix traz o av
   assert.equal((await r.json()).status, 'disponivel');
   assert.equal(reservaDe(sofa), undefined);
 });
+
+test('visualizações: conta uma vez por navegador, ignora o admin e aparece na vitrine e no painel', async (t) => {
+  const s = await iniciarServidor();
+  t.after(() => s.fechar());
+  const { base } = s;
+  const H = { 'Content-Type': 'application/json' };
+  let r = await fetch(`${base}/admin/api/login`, { method: 'POST', headers: H, body: JSON.stringify({ senha: 'senha-teste' }) });
+  const admin = cookieDe(r);
+  r = await fetch(`${base}/admin/api/produtos`, {
+    method: 'POST', headers: { ...H, Cookie: admin },
+    body: JSON.stringify({ nome: 'Rascunho', precoAvista: '100', publicado: false }),
+  });
+  const rascunho = (await r.json()).id;
+  r = await fetch(`${base}/admin/api/produtos`, {
+    method: 'POST', headers: { ...H, Cookie: admin },
+    body: JSON.stringify({ nome: 'Bicicleta', precoAvista: '300', publicado: true }),
+  });
+  const id = (await r.json()).id;
+  const ver = (cookie) => fetch(`${base}/api/produtos/${id}/visualizacao`, { method: 'POST', headers: cookie ? { Cookie: cookie } : {} });
+
+  r = await fetch(`${base}/api/produtos/${rascunho}/visualizacao`, { method: 'POST' });
+  assert.equal(r.status, 404, 'rascunho não conta');
+
+  // Visitante 1: conta na primeira vez e não conta ao recarregar (cookie)
+  r = await ver();
+  assert.equal((await r.clone().json()).visualizacoes, 1);
+  const visitante1 = cookieDe(r);
+  assert.ok(visitante1.includes(`visto_${id}=`));
+  r = await ver(visitante1);
+  assert.equal((await r.json()).visualizacoes, 1, 'recarregar não conta de novo');
+
+  // Visitante 2 conta; admin logado não conta
+  r = await ver();
+  assert.equal((await r.json()).visualizacoes, 2);
+  r = await ver(admin);
+  assert.equal((await r.json()).visualizacoes, 2, 'admin não conta');
+
+  r = await fetch(`${base}/api/produtos`);
+  assert.equal((await r.json())[0].visualizacoes, 2, 'vitrine mostra o total');
+  r = await fetch(`${base}/api/produtos/${id}`);
+  assert.equal((await r.json()).visualizacoes, 2, 'página do produto mostra o total');
+  r = await fetch(`${base}/admin/api/produtos`, { headers: { Cookie: admin } });
+  assert.equal((await r.json()).find((p) => p.id === id).visualizacoes, 2, 'painel mostra o total');
+});

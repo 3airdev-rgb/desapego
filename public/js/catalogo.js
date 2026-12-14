@@ -31,6 +31,10 @@
       : el('div', { class: 'suave' }, 'Preço a combinar');
     corpo.appendChild(preco);
     if (p.prazoEntrega) corpo.appendChild(el('div', { class: 'entrega-card' }, 'Entrega: ' + p.prazoEntrega));
+    const vistas = p.visualizacoes || 0;
+    corpo.appendChild(
+      el('div', { class: 'visualizacoes' }, `👁 ${vistas} ${vistas === 1 ? 'visualização' : 'visualizações'}`)
+    );
     link.appendChild(foto);
     link.appendChild(corpo);
     return link;

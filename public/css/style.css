@@ -299,3 +299,5 @@ header.topo h1.topo-titulo { margin: 0; display: flex; }
 .destaque-entrega .rotulo { text-transform: uppercase; letter-spacing: .05em; font-size: .78rem; font-weight: 700; }
 .destaque-entrega strong { font-size: 1.15rem; color: var(--texto); }
 .entrega-card { font-weight: 700; color: var(--laranja-escuro); font-size: .92rem; }
+.visualizacoes { display: inline-block; color: var(--suave); font-size: .82rem; margin-left: 6px; }
+.cartao .visualizacoes { display: block; margin: 4px 0 0; }

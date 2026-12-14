@@ -72,6 +72,7 @@
         p.status,
         `${p.fotos.length} foto(s)`,
         `fila: ${p.filaTamanho}`,
+        `${p.visualizacoes} ${p.visualizacoes === 1 ? 'visualização' : 'visualizações'}`,
       ];
       detalhe.textContent = partes.join(' · ');
       info.appendChild(nome);

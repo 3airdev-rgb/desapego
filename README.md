@@ -75,6 +75,7 @@ Cobrem cálculo de parcelamento, payload Pix com CRC, regras de reserva e fila, 
 - **Expiração:** a cada minuto, reservas vencidas são encerradas e o próximo da fila é promovido e sinalizado no painel para aviso manual pelo WhatsApp.
 - **Pix à vista:** código copia e cola com valor fixo. A confirmação é manual, pelo painel ("Registrar venda").
 - **Cartão em 6x:** o total é calculado para que o vendedor receba o valor à vista após a retenção do Mercado Pago. A confirmação chega por webhook em `/webhooks/mercadopago`.
+- **Visualizações:** cada abertura da página do item soma uma visualização, contada uma vez por navegador a cada 24 horas (cookie `visto_<id>`). Visitas com o painel logado não contam. O total aparece na vitrine, na página do item e na lista do painel.
 
 ## Estrutura
 

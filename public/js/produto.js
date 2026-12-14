@@ -166,6 +166,7 @@
     etiqueta.textContent = { disponivel: 'Disponível', reservado: 'Reservado', vendido: 'Vendido' }[produto.status] || '';
     etiqueta.className = `etiqueta ${produto.status}`;
     $('duvidas').href = produto.whatsappDuvidas;
+    renderizarVisualizacoes(produto.visualizacoes || 0);
     renderizarFotos(produto.fotos);
     renderizarPrecos();
   }
@@ -371,6 +372,27 @@
     document.body.appendChild(fundo);
   }
 
+  function textoVisualizacoes(n) {
+    return `👁 ${n} ${n === 1 ? 'visualização' : 'visualizações'}`;
+  }
+
+  function renderizarVisualizacoes(n) {
+    const bloco = $('visualizacoes');
+    bloco.textContent = textoVisualizacoes(n);
+    bloco.classList.remove('oculto');
+  }
+
+  // Registrada uma vez por abertura da página (as recargas internas de carregarProduto não contam).
+  async function registrarVisualizacao() {
+    try {
+      const r = await chamar(`/api/produtos/${produtoId}/visualizacao`, { method: 'POST' });
+      if (produto) produto.visualizacoes = r.visualizacoes;
+      renderizarVisualizacoes(r.visualizacoes);
+    } catch (erro) {
+      // A contagem é secundária: uma falha aqui não atrapalha a compra.
+    }
+  }
+
   async function carregarProduto() {
     if (!produtoId) {
       mostrarErro('Item não informado.');
@@ -519,5 +541,7 @@
     }
   });
 
-  carregarProduto();
+  carregarProduto().then(() => {
+    if (produto) registrarVisualizacao();
+  });
 })();
