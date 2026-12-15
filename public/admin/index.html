@@ -11,6 +11,10 @@
     .linha > * { flex: 1 1 200px; }
     .lista-produtos li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borda); list-style: none; }
     .lista-produtos { padding: 0; margin: 0; }
+    /* Destaque por status: reservado em laranja, vendido em verde. */
+    .lista-produtos li.reservado, .lista-produtos li.vendido { padding: 10px 12px; margin: 6px 0; border-radius: 8px; border-bottom: none; }
+    .lista-produtos li.reservado { background: #fbdcbf; border-left: 5px solid var(--laranja); }
+    .lista-produtos li.vendido { background: #d3ecdc; border-left: 5px solid var(--verde); }
     .miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
     .miniatura { border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; background: #fff; }
     .miniatura img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }

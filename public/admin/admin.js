@@ -61,6 +61,7 @@
     }
     listaCache.forEach((p) => {
       const li = document.createElement('li');
+      if (p.status === 'reservado' || p.status === 'vendido') li.classList.add(p.status);
       const info = document.createElement('div');
       const nome = document.createElement('strong');
       nome.textContent = p.nome;
