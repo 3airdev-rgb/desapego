@@ -40,6 +40,102 @@
     return corpo;
   }
 
+  // Clique (ou Enter/Espaço) numa foto do carrossel abre a foto ampliada.
+  function tornarAmpliavel(elemento, fotos, indice) {
+    elemento.classList.add('ampliavel');
+    elemento.tabIndex = 0;
+    elemento.setAttribute('role', 'button');
+    elemento.setAttribute('aria-label', `Ampliar foto ${indice + 1} de ${fotos.length}`);
+    elemento.addEventListener('click', () => abrirAmpliada(fotos, indice));
+    elemento.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        abrirAmpliada(fotos, indice);
+      }
+    });
+  }
+
+  // Janela com a foto ampliada: setas e teclado para navegar; X, Esc ou clique fora para fechar;
+  // no celular, deslizar o dedo para os lados troca a foto.
+  function abrirAmpliada(fotos, inicial) {
+    let atual = inicial;
+    const origemFoco = document.activeElement;
+    const fundo = document.createElement('div');
+    fundo.className = 'ampliada-fundo';
+    fundo.setAttribute('role', 'dialog');
+    fundo.setAttribute('aria-modal', 'true');
+    fundo.setAttribute('aria-label', `Fotos de ${produto.nome}`);
+
+    const img = document.createElement('img');
+    img.className = 'ampliada-foto';
+    const contador = document.createElement('div');
+    contador.className = 'ampliada-contador';
+
+    const botao = (classe, texto, rotulo, acao) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = classe;
+      b.textContent = texto;
+      b.setAttribute('aria-label', rotulo);
+      b.addEventListener('click', (e) => { e.stopPropagation(); acao(); });
+      return b;
+    };
+    const ir = (passo) => mostrar((atual + passo + fotos.length) % fotos.length);
+    const fechar = () => {
+      fundo.remove();
+      document.removeEventListener('keydown', teclado);
+      document.body.style.overflow = '';
+      if (origemFoco && origemFoco.focus) origemFoco.focus();
+    };
+    const botaoFechar = botao('ampliada-fechar', '×', 'Fechar', fechar);
+    const botaoAnterior = botao('ampliada-seta anterior', '‹', 'Foto anterior', () => ir(-1));
+    const botaoProxima = botao('ampliada-seta proxima', '›', 'Próxima foto', () => ir(1));
+
+    function mostrar(indice) {
+      atual = indice;
+      img.src = fotos[atual].url;
+      img.alt = `${produto.nome} — foto ${atual + 1} de ${fotos.length}`;
+      contador.textContent = `${atual + 1} / ${fotos.length}`;
+    }
+
+    function teclado(e) {
+      if (e.key === 'Escape') fechar();
+      else if (e.key === 'ArrowLeft' && fotos.length > 1) ir(-1);
+      else if (e.key === 'ArrowRight' && fotos.length > 1) ir(1);
+      else if (e.key === 'Tab') {
+        // Mantém o foco dentro da janela.
+        const focaveis = [...fundo.querySelectorAll('button')];
+        const i = focaveis.indexOf(document.activeElement);
+        e.preventDefault();
+        focaveis[(i + (e.shiftKey ? -1 : 1) + focaveis.length) % focaveis.length].focus();
+      }
+    }
+
+    let toqueX = null;
+    fundo.addEventListener('touchstart', (e) => { toqueX = e.touches[0].clientX; }, { passive: true });
+    fundo.addEventListener('touchend', (e) => {
+      if (toqueX === null || fotos.length < 2) return;
+      const dx = e.changedTouches[0].clientX - toqueX;
+      toqueX = null;
+      if (Math.abs(dx) > 50) ir(dx < 0 ? 1 : -1);
+    });
+    fundo.addEventListener('click', (e) => { if (e.target === fundo) fechar(); });
+
+    fundo.appendChild(img);
+    fundo.appendChild(botaoFechar);
+    if (fotos.length > 1) {
+      fundo.appendChild(botaoAnterior);
+      fundo.appendChild(botaoProxima);
+      fundo.appendChild(contador);
+    }
+    mostrar(atual);
+    document.body.appendChild(fundo);
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', teclado);
+    // Foco no X para o teclado, sem o anel de destaque quando a abertura foi por clique ou toque.
+    botaoFechar.focus({ focusVisible: false });
+  }
+
   function renderizarFotos(fotos) {
     const trilho = $('trilho');
     const pontos = $('pontos');
@@ -67,8 +163,10 @@
         slide.appendChild(img);
         slide.appendChild(selo);
         trilho.appendChild(slide);
+        tornarAmpliavel(slide, fotos, i);
       } else {
         trilho.appendChild(img);
+        tornarAmpliavel(img, fotos, i);
       }
       const ponto = document.createElement('span');
       if (i === 0) ponto.classList.add('ativo');

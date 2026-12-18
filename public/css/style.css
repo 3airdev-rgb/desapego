@@ -148,6 +148,55 @@ a { color: var(--laranja-escuro); }
   background: #cfc9bf;
 }
 .carrossel .pontos span.ativo { background: var(--laranja); }
+.carrossel .ampliavel { cursor: zoom-in; }
+.carrossel .ampliavel:focus-visible { outline: 3px solid var(--laranja); outline-offset: -3px; }
+
+/* Foto ampliada (janela sobre a página) */
+.ampliada-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 12px;
+}
+.ampliada-foto {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  user-select: none;
+}
+.ampliada-fundo button {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--texto);
+  border: none;
+  border-radius: 999px;
+  width: 44px;
+  height: 44px;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ampliada-fundo button:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
+.ampliada-fechar { top: 10px; right: 10px; }
+.ampliada-seta { top: 50%; transform: translateY(-50%); }
+.ampliada-seta.anterior { left: 10px; }
+.ampliada-seta.proxima { right: 10px; }
+.ampliada-contador {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 0.92rem;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
 
 .produto-layout {
   display: grid;
