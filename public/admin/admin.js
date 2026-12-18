@@ -100,6 +100,7 @@
     $('publicado').checked = p ? p.publicado : false;
     $('painelFotos').classList.remove('secao-oculta');
     $('painelFila').classList.toggle('secao-oculta', !p);
+    $('painelExcluir').classList.toggle('secao-oculta', !p);
     $('arquivos').value = '';
   }
 
@@ -221,6 +222,7 @@
       preencherFormulario(produtoAtual);
       $('painelFotos').classList.remove('secao-oculta');
       $('painelFila').classList.remove('secao-oculta');
+      $('painelExcluir').classList.remove('secao-oculta');
       renderizarFotos();
       await carregarFila();
       mensagem($('avisoProduto'), 'Produto salvo.', 'sucesso');
@@ -317,6 +319,23 @@
     }
   }
 
+  async function excluirProduto() {
+    const p = produtoAtual;
+    const avisos = [];
+    if (p.status === 'vendido') avisos.push('Este item já foi vendido: o registro da venda também será apagado.');
+    else if (p.status === 'reservado') avisos.push('Há uma reserva ativa neste item: o interessado não será avisado.');
+    if (p.filaTamanho > 0) avisos.push(`Há ${p.filaTamanho} pessoa(s) na fila de interessados.`);
+    const texto = [`Excluir o anúncio "${p.nome}" definitivamente?`, ...avisos, 'Essa ação não pode ser desfeita.'].join('\n\n');
+    if (!confirm(texto)) return;
+    try {
+      await api(`/admin/api/produtos/${p.id}`, { method: 'DELETE' });
+      produtoAtual = null;
+      mostrarLista();
+    } catch (erro) {
+      alert(erro.message);
+    }
+  }
+
   async function registrarVenda(metodo) {
     const nome = metodo === 'cartao' ? 'O pagamento no cartão foi concluído na maquininha' : 'O Pix foi recebido';
     if (!confirm(`Confirme: ${nome}. A venda será registrada e o item ficará marcado como vendido.`)) return;
@@ -361,6 +380,7 @@
   $('formProduto').addEventListener('submit', salvarProduto);
   $('enviarFotos').addEventListener('click', enviarFotos);
   $('reabrir').addEventListener('click', reabrir);
+  $('excluirProduto').addEventListener('click', excluirProduto);
   $('vender').addEventListener('click', () => registrarVenda('pix'));
   $('venderCartao').addEventListener('click', () => registrarVenda('cartao'));
 

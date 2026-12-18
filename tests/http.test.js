@@ -498,3 +498,46 @@ test('visualizações: conta uma vez por navegador, ignora o admin e aparece na 
   r = await fetch(`${base}/admin/api/produtos`, { headers: { Cookie: admin } });
   assert.equal((await r.json()).find((p) => p.id === id).visualizacoes, 2, 'painel mostra o total');
 });
+
+test('excluir anúncio: só com sessão, apaga reservas, pagamentos e fotos do disco', async (t) => {
+  const s = await iniciarServidor();
+  t.after(() => s.fechar());
+  const { base } = s;
+  const H = { 'Content-Type': 'application/json' };
+  let r = await fetch(`${base}/admin/api/login`, { method: 'POST', headers: H, body: JSON.stringify({ senha: 'senha-teste' }) });
+  const admin = cookieDe(r);
+  const criar = async (nome) => (await (await fetch(`${base}/admin/api/produtos`, {
+    method: 'POST', headers: { ...H, Cookie: admin }, body: JSON.stringify({ nome, precoAvista: '300', publicado: true }),
+  })).json()).id;
+  const id = await criar('Bicicleta');
+  const outro = await criar('Cadeira');
+
+  const form = new FormData();
+  form.append('fotos', new Blob([Buffer.from(PNG_BASE64, 'base64')], { type: 'image/png' }), 'a.png');
+  r = await fetch(`${base}/admin/api/produtos/${id}/fotos`, { method: 'POST', headers: { Cookie: admin }, body: form });
+  assert.equal(r.status, 201);
+  const pasta = path.join(s.dir, 'uploads', String(id));
+  assert.equal(fs.readdirSync(pasta).length, 1);
+
+  const ana = cookieDe(await fetch(`${base}/api/produtos/${id}/interesse`, { method: 'POST', headers: H, body: JSON.stringify({ nome: 'Ana Souza', telefone: '48999991111' }) }));
+  await fetch(`${base}/api/produtos/${id}/interesse`, { method: 'POST', headers: H, body: JSON.stringify({ nome: 'Bruno Lima', telefone: '48988882222' }) });
+  r = await fetch(`${base}/api/produtos/${id}/pagar/pix`, { method: 'POST', headers: { Cookie: ana } });
+  assert.equal(r.status, 200);
+
+  r = await fetch(`${base}/admin/api/produtos/${id}`, { method: 'DELETE' });
+  assert.equal(r.status, 401, 'sem sessão não exclui');
+
+  r = await fetch(`${base}/admin/api/produtos/${id}`, { method: 'DELETE', headers: { Cookie: admin } });
+  assert.equal(r.status, 200);
+  const conta = (sql) => s.db.prepare(sql).get(id).n;
+  assert.equal(conta('SELECT COUNT(*) AS n FROM products WHERE id = ?'), 0);
+  assert.equal(conta('SELECT COUNT(*) AS n FROM photos WHERE product_id = ?'), 0);
+  assert.equal(conta('SELECT COUNT(*) AS n FROM reservations WHERE product_id = ?'), 0);
+  assert.equal(s.db.prepare('SELECT COUNT(*) AS n FROM payments').get().n, 0, 'pagamentos saem junto');
+  assert.equal(fs.existsSync(pasta), false, 'pasta de fotos apagada');
+
+  r = await fetch(`${base}/api/produtos`);
+  assert.deepEqual((await r.json()).map((p) => p.id), [outro], 'o outro anúncio continua');
+  r = await fetch(`${base}/admin/api/produtos/${id}`, { method: 'DELETE', headers: { Cookie: admin } });
+  assert.equal(r.status, 404);
+});

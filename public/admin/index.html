@@ -11,6 +11,7 @@
     .linha > * { flex: 1 1 200px; }
     .lista-produtos li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borda); list-style: none; }
     .lista-produtos { padding: 0; margin: 0; }
+    .botao.perigo { background: #fff; color: var(--vermelho); border: 1px solid var(--vermelho); }
     /* Destaque por status: reservado em laranja, vendido em verde. */
     .lista-produtos li.reservado, .lista-produtos li.vendido { padding: 10px 12px; margin: 6px 0; border-radius: 8px; border-bottom: none; }
     .lista-produtos li.reservado { background: #fbdcbf; border-left: 5px solid var(--laranja); }
@@ -102,6 +103,12 @@
           <button class="botao" id="vender" type="button" style="width:auto;margin:0">Registrar venda (Pix recebido)</button>
           <button class="botao" id="venderCartao" type="button" style="width:auto;margin:0">Registrar venda (cartão na maquininha)</button>
         </div>
+      </div>
+
+      <div class="painel" id="painelExcluir">
+        <h2>Excluir anúncio</h2>
+        <p class="suave">Remove o item da vitrine e do painel, junto com as fotos, os interessados e o histórico de pagamentos. Não é possível desfazer. Para só tirar o item da vitrine, desmarque "Disponibilizar para venda".</p>
+        <button class="botao perigo" id="excluirProduto" type="button" style="width:auto">Excluir anúncio</button>
       </div>
     </section>
   </main>

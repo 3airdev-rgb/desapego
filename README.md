@@ -71,6 +71,7 @@ Cobrem cálculo de parcelamento, payload Pix com CRC, regras de reserva e fila, 
 ## Regras de negócio
 
 - **Publicação:** só itens marcados como "Disponibilizar para venda" aparecem na vitrine.
+- **Exclusão:** "Excluir anúncio", no fim da edição do item, apaga de vez o item, as fotos (inclusive do disco), os interessados e os pagamentos. Para só esconder o item, desmarque "Disponibilizar para venda".
 - **Reserva:** o primeiro interessado recebe reserva de `RESERVA_HORAS`. Os seguintes entram na fila.
 - **Expiração:** a cada minuto, reservas vencidas são encerradas e o próximo da fila é promovido e sinalizado no painel para aviso manual pelo WhatsApp.
 - **Pix à vista:** código copia e cola com valor fixo. A confirmação é manual, pelo painel ("Registrar venda").

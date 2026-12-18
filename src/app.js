@@ -632,6 +632,19 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
     })
   );
 
+  // Exclusão definitiva do anúncio: reservas, pagamentos e fotos saem junto (ON DELETE CASCADE),
+  // e a pasta de fotos do item é apagada do disco.
+  app.delete(
+    '/admin/api/produtos/:id',
+    envolver((req, res) => {
+      const produto = sel.produto.get(Number(req.params.id));
+      if (!produto) return res.status(404).json({ erro: 'Produto não encontrado' });
+      db.prepare('DELETE FROM products WHERE id = ?').run(produto.id);
+      fs.rmSync(path.join(config.uploadsDir, String(produto.id)), { recursive: true, force: true });
+      return res.json({ ok: true });
+    })
+  );
+
   app.post(
     '/admin/api/produtos/:id/reabrir',
     envolver((req, res) => {
