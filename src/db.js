@@ -64,6 +64,9 @@ function openDb(file) {
   if (!colunas.includes('link_cartao')) db.exec("ALTER TABLE products ADD COLUMN link_cartao TEXT NOT NULL DEFAULT ''");
   // Migração: contador de visualizações da página do produto.
   if (!colunas.includes('visualizacoes')) db.exec('ALTER TABLE products ADD COLUMN visualizacoes INTEGER NOT NULL DEFAULT 0');
+  // Migração: formas de pagamento aceitas por produto (itens existentes continuam aceitando as duas).
+  if (!colunas.includes('aceita_pix')) db.exec('ALTER TABLE products ADD COLUMN aceita_pix INTEGER NOT NULL DEFAULT 1');
+  if (!colunas.includes('aceita_cartao')) db.exec('ALTER TABLE products ADD COLUMN aceita_cartao INTEGER NOT NULL DEFAULT 1');
   // Migração: forma de pagamento escolhida (pix, cartao_link, cartao_local). Com ela preenchida,
   // a reserva deixa de expirar e só termina com a venda, o cancelamento ou a reabertura do item.
   const colunasReserva = db.prepare('PRAGMA table_info(reservations)').all().map((c) => c.name);

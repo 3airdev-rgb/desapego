@@ -111,7 +111,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
 
   const ins = {
     produto: db.prepare(
-      'INSERT INTO products (nome, descricao, preco_avista_cents, prazo_entrega, status, publicado, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO products (nome, descricao, preco_avista_cents, prazo_entrega, status, publicado, criado_em, aceita_pix, aceita_cartao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ),
     foto: db.prepare('INSERT INTO photos (product_id, arquivo, ordem) VALUES (?, ?, ?)'),
     pagamento: db.prepare(
@@ -142,8 +142,11 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
     const avista = produto.preco_avista_cents;
     const opcoesCartao = [];
     const modoJuros = config.mercadoPago.modoJuros;
+    const aceitaCartao = produto.aceita_cartao !== 0;
     let cartaoLinkTarifaTexto = null;
-    if (avista && modoJuros === 'link') {
+    if (!aceitaCartao) {
+      // Produto sem cartão (ex.: valor alto): nenhuma opção de cartão é calculada nem exibida.
+    } else if (avista && modoJuros === 'link') {
       const l = config.linkCartao;
       const aVista = Math.round(avista / (1 - l.tarifaPct / 100));
       cartaoLinkTarifaTexto = `${String(l.tarifaPct).replace('.', ',')}%`;
@@ -202,7 +205,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       cartaoModo: modoJuros,
       cartaoLinkTarifa: cartaoLinkTarifaTexto,
       cartaoParcelasMax: config.mercadoPago.parcelasMax,
-      pix: Boolean(config.pix.chave),
+      pix: Boolean(config.pix.chave) && produto.aceita_pix !== 0,
     };
   }
 
@@ -236,6 +239,8 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       prazoEntrega: produto.prazo_entrega,
       status: produto.status,
       publicado: produto.publicado === 1,
+      aceitaPix: produto.aceita_pix !== 0,
+      aceitaCartao: produto.aceita_cartao !== 0,
       visualizacoes: produto.visualizacoes,
       fotos: fotosPublicas(produto.id),
       filaTamanho: sel.filaTamanho.get(produto.id).n,
@@ -377,6 +382,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       if (!produto) throw new ErroNegocio('Produto não disponível', 'nao_publicado');
       if (!produto.preco_avista_cents) throw new ErroNegocio('Preço ainda não definido', 'sem_preco');
       if (!config.pix.chave) throw new ErroNegocio('Pix não configurado', 'pix_indisponivel');
+      if (produto.aceita_pix === 0) throw new ErroNegocio('Este item não aceita pagamento com Pix', 'forma_nao_aceita');
 
       const reserva = servico.exigirReservaAtiva(req.cookies[cookieReserva(produtoId)], produtoId, agora());
       const valor = produto.preco_avista_cents;
@@ -416,6 +422,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       const produtoId = Number(req.params.id);
       const produto = sel.produtoPublicado.get(produtoId);
       if (!produto) throw new ErroNegocio('Produto não disponível', 'nao_publicado');
+      if (produto.aceita_cartao === 0) throw new ErroNegocio('Este item não aceita pagamento com cartão', 'forma_nao_aceita');
       const forma = FORMAS_WHATSAPP[req.body && req.body.opcao];
       if (!forma) throw new ErroNegocio('Opção de pagamento inválida', 'dados');
       const reserva = servico.exigirReservaAtiva(req.cookies[cookieReserva(produtoId)], produtoId, agora());
@@ -435,6 +442,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       const produto = sel.produtoPublicado.get(produtoId);
       if (!produto) throw new ErroNegocio('Produto não disponível', 'nao_publicado');
       if (!produto.preco_avista_cents) throw new ErroNegocio('Preço ainda não definido', 'sem_preco');
+      if (produto.aceita_cartao === 0) throw new ErroNegocio('Este item não aceita pagamento com cartão', 'forma_nao_aceita');
       if (config.mercadoPago.modoJuros === 'link') {
         throw new ErroNegocio('O pagamento no cartão é feito pelo link do Mercado Pago do produto.', 'cartao_link');
       }
@@ -592,6 +600,8 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       precoAvista: preco,
       prazoEntrega: String(body.prazoEntrega ?? existente?.prazo_entrega ?? '').trim(),
       publicado: body.publicado !== undefined ? (body.publicado ? 1 : 0) : existente?.publicado ?? 0,
+      aceitaPix: body.aceitaPix !== undefined ? (body.aceitaPix ? 1 : 0) : existente?.aceita_pix ?? 1,
+      aceitaCartao: body.aceitaCartao !== undefined ? (body.aceitaCartao ? 1 : 0) : existente?.aceita_cartao ?? 1,
     };
   }
 
@@ -606,7 +616,9 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
         campos.prazoEntrega,
         'disponivel',
         campos.publicado,
-        agora().toISOString()
+        agora().toISOString(),
+        campos.aceitaPix,
+        campos.aceitaCartao
       );
       res.status(201).json(produtoAdmin(sel.produto.get(Number(info.lastInsertRowid))));
     })
@@ -619,13 +631,15 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       if (!existente) return res.status(404).json({ erro: 'Produto não encontrado' });
       const campos = lerCamposProduto(req.body, existente);
       db.prepare(
-        'UPDATE products SET nome = ?, descricao = ?, preco_avista_cents = ?, prazo_entrega = ?, publicado = ? WHERE id = ?'
+        'UPDATE products SET nome = ?, descricao = ?, preco_avista_cents = ?, prazo_entrega = ?, publicado = ?, aceita_pix = ?, aceita_cartao = ? WHERE id = ?'
       ).run(
         campos.nome,
         campos.descricao,
         campos.precoAvista,
         campos.prazoEntrega,
         campos.publicado,
+        campos.aceitaPix,
+        campos.aceitaCartao,
         existente.id
       );
       return res.json(produtoAdmin(sel.produto.get(existente.id)));

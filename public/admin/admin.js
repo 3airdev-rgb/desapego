@@ -73,6 +73,7 @@
         p.status,
         `${p.fotos.length} foto(s)`,
         `fila: ${p.filaTamanho}`,
+        p.aceitaPix && p.aceitaCartao ? 'Pix e cartão' : p.aceitaPix ? 'só Pix' : p.aceitaCartao ? 'só cartão' : 'pagamento a combinar',
         `${p.visualizacoes} ${p.visualizacoes === 1 ? 'visualização' : 'visualizações'}`,
       ];
       detalhe.textContent = partes.join(' · ');
@@ -98,6 +99,8 @@
     $('precoAvista').value = p && p.precoAvistaCents ? (p.precoAvistaCents / 100).toFixed(2).replace('.', ',') : '';
     $('prazoEntrega').value = p ? p.prazoEntrega : '';
     $('publicado').checked = p ? p.publicado : false;
+    $('aceitaPix').checked = p ? p.aceitaPix : true;
+    $('aceitaCartao').checked = p ? p.aceitaCartao : true;
     $('painelFotos').classList.remove('secao-oculta');
     $('painelFila').classList.toggle('secao-oculta', !p);
     $('painelExcluir').classList.toggle('secao-oculta', !p);
@@ -200,6 +203,8 @@
       precoAvista: $('precoAvista').value,
       prazoEntrega: $('prazoEntrega').value,
       publicado: $('publicado').checked,
+      aceitaPix: $('aceitaPix').checked,
+      aceitaCartao: $('aceitaCartao').checked,
     };
     try {
       const fotosPendentes = produtoAtual ? [] : [...$('arquivos').files];

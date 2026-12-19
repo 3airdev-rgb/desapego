@@ -192,8 +192,16 @@
     }
     const linhaAvista = document.createElement('div');
     linhaAvista.className = 'opcao-preco';
-    linhaAvista.innerHTML = `<span>À vista (Pix)</span><strong>${precos.avista.texto}</strong>`;
+    linhaAvista.innerHTML = `<span>${precos.pix ? 'À vista (Pix)' : 'Preço'}</span><strong>${precos.avista.texto}</strong>`;
     bloco.appendChild(linhaAvista);
+
+    if (!precos.pix && !precos.cartao) {
+      const nota = document.createElement('p');
+      nota.className = 'suave';
+      nota.textContent = 'A forma de pagamento deste item é combinada diretamente com o vendedor pelo WhatsApp.';
+      bloco.appendChild(nota);
+      return;
+    }
 
     if (precos.cartao && precos.cartaoModo === 'link') {
       const l1 = document.createElement('div');
@@ -207,7 +215,8 @@
       const nota = document.createElement('p');
       nota.className = 'suave';
       nota.textContent =
-        'O pagamento com cartão tem custos adicionais aplicados pela plataforma Mercado Pago. Ao escolher essa forma, os valores de cada parcela são apresentados antes de você prosseguir. No Pix à vista não há acréscimo.';
+        'O pagamento com cartão tem custos adicionais aplicados pela plataforma Mercado Pago. Ao escolher essa forma, os valores de cada parcela são apresentados antes de você prosseguir.' +
+        (precos.pix ? ' No Pix à vista não há acréscimo.' : '');
       bloco.appendChild(nota);
     } else if (precos.cartao && precos.cartaoModo === 'comprador') {
       const c = precos.cartao[0];
@@ -239,7 +248,8 @@
       const nota = document.createElement('p');
       nota.className = 'suave';
       nota.textContent =
-        'No cartão, o total é maior que o valor à vista porque inclui as taxas da operação e do parcelamento, pagas pelo comprador. À vista no Pix não há acréscimo.';
+        'No cartão, o total é maior que o valor à vista porque inclui as taxas da operação e do parcelamento, pagas pelo comprador.' +
+        (precos.pix ? ' À vista no Pix não há acréscimo.' : '');
       bloco.appendChild(nota);
     }
   }
@@ -342,6 +352,17 @@
     $('btnPix').classList.toggle('oculto', !temPix);
     const cartao = produto.precos.cartao;
     $('blocoCartao').classList.toggle('oculto', !cartao);
+    // Item sem Pix e sem cartão: o pagamento é combinado com o vendedor pelo WhatsApp.
+    let semFormas = $('semFormas');
+    if (!semFormas) {
+      semFormas = document.createElement('div');
+      semFormas.id = 'semFormas';
+      semFormas.innerHTML = '<p class="suave">A forma de pagamento deste item é combinada diretamente com o vendedor.</p>' +
+        '<a class="botao" target="_blank" rel="noopener">Combinar o pagamento pelo WhatsApp</a>';
+      painel.appendChild(semFormas);
+    }
+    semFormas.querySelector('a').href = produto.whatsappDuvidas;
+    semFormas.classList.toggle('oculto', Boolean(temPix || cartao));
     if (cartao) {
       const sel = $('selParcelas');
       sel.innerHTML = '';
@@ -408,7 +429,7 @@
     caixa.innerHTML =
       '<h2>Pagamento com cartão</h2>' +
       '<p>O pagamento com cartão tem <strong>custos adicionais aplicados pela plataforma Mercado Pago</strong> ' +
-      '(tarifa de processamento e, no parcelamento, juros). Valores para este item, que no Pix custa ' +
+      '(tarifa de processamento e, no parcelamento, juros). Valores para este item, que ' + (precos.pix ? 'no Pix custa ' : 'à vista custa ') +
       `${precos.avista.texto}:</p>` +
       `<table class="tabela-parcelas"><thead><tr><th>Forma</th><th>Valor</th></tr></thead><tbody>${linhas}</tbody></table>` +
       '<p class="suave">As duas opções abrem uma conversa no WhatsApp com o vendedor, já com o item e o valor do cartão à vista.</p>' +

@@ -71,6 +71,7 @@ Cobrem cálculo de parcelamento, payload Pix com CRC, regras de reserva e fila, 
 ## Regras de negócio
 
 - **Publicação:** só itens marcados como "Disponibilizar para venda" aparecem na vitrine.
+- **Formas de pagamento por item:** no painel, cada item marca se aceita Pix e/ou cartão (as duas vêm marcadas). A forma desmarcada não aparece na página do item e o servidor recusa pagamento por ela. Sem nenhuma marcada, o comprador é orientado a combinar o pagamento pelo WhatsApp.
 - **Exclusão:** "Excluir anúncio", no fim da edição do item, apaga de vez o item, as fotos (inclusive do disco), os interessados e os pagamentos. Para só esconder o item, desmarque "Disponibilizar para venda".
 - **Reserva:** o primeiro interessado recebe reserva de `RESERVA_HORAS`. Os seguintes entram na fila.
 - **Expiração:** a cada minuto, reservas vencidas são encerradas e o próximo da fila é promovido e sinalizado no painel para aviso manual pelo WhatsApp.

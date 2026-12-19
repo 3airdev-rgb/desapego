@@ -541,3 +541,56 @@ test('excluir anúncio: só com sessão, apaga reservas, pagamentos e fotos do d
   r = await fetch(`${base}/admin/api/produtos/${id}`, { method: 'DELETE', headers: { Cookie: admin } });
   assert.equal(r.status, 404);
 });
+
+test('formas de pagamento por produto: item sem cartão não oferece nem aceita cartão', async (t) => {
+  const s = await iniciarServidor('link');
+  t.after(() => s.fechar());
+  const { base } = s;
+  const H = { 'Content-Type': 'application/json' };
+  let r = await fetch(`${base}/admin/api/login`, { method: 'POST', headers: H, body: JSON.stringify({ senha: 'senha-teste' }) });
+  const admin = cookieDe(r);
+  const comAdmin = { ...H, Cookie: admin };
+
+  // Padrão: as duas formas
+  r = await fetch(`${base}/admin/api/produtos`, { method: 'POST', headers: comAdmin, body: JSON.stringify({ nome: 'Sofá', precoAvista: '520', publicado: true }) });
+  const sofa = await r.json();
+  assert.equal(sofa.aceitaPix, true);
+  assert.equal(sofa.aceitaCartao, true);
+
+  // Carro: só Pix
+  r = await fetch(`${base}/admin/api/produtos`, { method: 'POST', headers: comAdmin, body: JSON.stringify({ nome: 'Carro', precoAvista: '80.000,00', publicado: true, aceitaCartao: false }) });
+  const carro = await r.json();
+  assert.equal(carro.aceitaPix, true);
+  assert.equal(carro.aceitaCartao, false);
+  r = await fetch(`${base}/api/produtos/${carro.id}`);
+  let p = await r.json();
+  assert.equal(p.precos.cartao, null, 'sem opções de cartão na página');
+  assert.equal(p.precos.pix, true);
+
+  const ana = cookieDe(await fetch(`${base}/api/produtos/${carro.id}/interesse`, { method: 'POST', headers: H, body: JSON.stringify({ nome: 'Ana Souza', telefone: '48999991111' }) }));
+  r = await fetch(`${base}/api/produtos/${carro.id}/minha-reserva`, { headers: { Cookie: ana } });
+  assert.equal((await r.json()).whatsappCartao, undefined, 'sem links de cartão');
+  r = await fetch(`${base}/api/produtos/${carro.id}/pagar/whatsapp`, { method: 'POST', headers: { ...H, Cookie: ana }, body: JSON.stringify({ opcao: 'link' }) });
+  assert.equal(r.status, 400, 'cartão pelo WhatsApp recusado');
+  r = await fetch(`${base}/api/produtos/${carro.id}/pagar/cartao`, { method: 'POST', headers: { ...H, Cookie: ana }, body: JSON.stringify({ parcelas: 1 }) });
+  assert.equal(r.status, 400, 'cartão recusado');
+  assert.equal(s.db.prepare('SELECT COUNT(*) AS n FROM payments').get().n, 0);
+
+  // Editar sem mandar as formas mantém o que estava; desmarcar o Pix bloqueia o Pix.
+  r = await fetch(`${base}/admin/api/produtos/${carro.id}`, { method: 'PUT', headers: comAdmin, body: JSON.stringify({ nome: 'Carro sedã' }) });
+  assert.equal((await r.json()).aceitaCartao, false, 'edição parcial preserva as formas');
+  r = await fetch(`${base}/admin/api/produtos/${carro.id}`, { method: 'PUT', headers: comAdmin, body: JSON.stringify({ aceitaPix: false }) });
+  assert.equal((await r.json()).aceitaPix, false);
+  r = await fetch(`${base}/api/produtos/${carro.id}`);
+  p = await r.json();
+  assert.equal(p.precos.pix, false);
+  assert.equal(p.precos.cartao, null);
+  r = await fetch(`${base}/api/produtos/${carro.id}/pagar/pix`, { method: 'POST', headers: { Cookie: ana } });
+  assert.equal(r.status, 400, 'Pix recusado');
+
+  // O sofá continua com as duas
+  r = await fetch(`${base}/api/produtos/${sofa.id}`);
+  p = await r.json();
+  assert.equal(p.precos.pix, true);
+  assert.ok(p.precos.cartao.length > 0);
+});
