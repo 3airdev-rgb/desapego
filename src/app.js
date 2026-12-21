@@ -39,6 +39,28 @@ function extensaoPorMime(mime) {
   return { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }[mime];
 }
 
+// Extrai o código do vídeo de um link do YouTube (watch, youtu.be, shorts, live ou embed).
+// Devolve '' para texto vazio e null quando não é um link de vídeo do YouTube.
+function codigoYoutube(texto) {
+  const valor = String(texto ?? '').trim();
+  if (!valor) return '';
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(valor) ? valor : `https://${valor}`);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^(www|m|music)\./, '');
+  const partes = url.pathname.split('/').filter(Boolean);
+  let codigo = null;
+  if (host === 'youtu.be') codigo = partes[0];
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (partes[0] === 'watch') codigo = url.searchParams.get('v');
+    else if (['shorts', 'live', 'embed'].includes(partes[0])) codigo = partes[1];
+  }
+  return /^[\w-]{11}$/.test(codigo || '') ? codigo : null;
+}
+
 function linkWhatsApp(numero, texto) {
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
@@ -111,7 +133,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
 
   const ins = {
     produto: db.prepare(
-      'INSERT INTO products (nome, descricao, preco_avista_cents, prazo_entrega, status, publicado, criado_em, aceita_pix, aceita_cartao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO products (nome, descricao, preco_avista_cents, prazo_entrega, status, publicado, criado_em, aceita_pix, aceita_cartao, video_youtube) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ),
     foto: db.prepare('INSERT INTO photos (product_id, arquivo, ordem) VALUES (?, ?, ?)'),
     pagamento: db.prepare(
@@ -218,6 +240,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       prazoEntrega: produto.prazo_entrega,
       status: produto.status,
       visualizacoes: produto.visualizacoes,
+      videoYoutube: produto.video_youtube || null,
       fotos: fotosPublicas(produto.id),
       filaTamanho: sel.filaTamanho.get(produto.id).n,
       reservaExpiraEm: ativa ? ativa.expira_em : null,
@@ -241,6 +264,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       publicado: produto.publicado === 1,
       aceitaPix: produto.aceita_pix !== 0,
       aceitaCartao: produto.aceita_cartao !== 0,
+      videoUrl: produto.video_youtube ? `https://www.youtube.com/watch?v=${produto.video_youtube}` : '',
       visualizacoes: produto.visualizacoes,
       fotos: fotosPublicas(produto.id),
       filaTamanho: sel.filaTamanho.get(produto.id).n,
@@ -594,6 +618,10 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
         throw new ErroNegocio('Preço à vista inválido. Use, por exemplo, 2.500,00', 'dados');
       }
     }
+    const video = body.videoUrl !== undefined ? codigoYoutube(body.videoUrl) : existente?.video_youtube ?? '';
+    if (video === null) {
+      throw new ErroNegocio('Link do vídeo inválido. Cole o link de um vídeo do YouTube, por exemplo https://youtu.be/...', 'dados');
+    }
     return {
       nome,
       descricao: String(body.descricao ?? existente?.descricao ?? '').trim(),
@@ -602,6 +630,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       publicado: body.publicado !== undefined ? (body.publicado ? 1 : 0) : existente?.publicado ?? 0,
       aceitaPix: body.aceitaPix !== undefined ? (body.aceitaPix ? 1 : 0) : existente?.aceita_pix ?? 1,
       aceitaCartao: body.aceitaCartao !== undefined ? (body.aceitaCartao ? 1 : 0) : existente?.aceita_cartao ?? 1,
+      video,
     };
   }
 
@@ -618,7 +647,8 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
         campos.publicado,
         agora().toISOString(),
         campos.aceitaPix,
-        campos.aceitaCartao
+        campos.aceitaCartao,
+        campos.video
       );
       res.status(201).json(produtoAdmin(sel.produto.get(Number(info.lastInsertRowid))));
     })
@@ -631,7 +661,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
       if (!existente) return res.status(404).json({ erro: 'Produto não encontrado' });
       const campos = lerCamposProduto(req.body, existente);
       db.prepare(
-        'UPDATE products SET nome = ?, descricao = ?, preco_avista_cents = ?, prazo_entrega = ?, publicado = ?, aceita_pix = ?, aceita_cartao = ? WHERE id = ?'
+        'UPDATE products SET nome = ?, descricao = ?, preco_avista_cents = ?, prazo_entrega = ?, publicado = ?, aceita_pix = ?, aceita_cartao = ?, video_youtube = ? WHERE id = ?'
       ).run(
         campos.nome,
         campos.descricao,
@@ -640,6 +670,7 @@ function criarApp({ config, db, mp = null, agora = () => new Date() }) {
         campos.publicado,
         campos.aceitaPix,
         campos.aceitaCartao,
+        campos.video,
         existente.id
       );
       return res.json(produtoAdmin(sel.produto.get(existente.id)));

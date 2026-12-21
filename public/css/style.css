@@ -198,6 +198,11 @@ a { color: var(--laranja-escuro); }
   border-radius: 999px;
 }
 
+/* Vídeo do YouTube na mesma janela das fotos */
+.ampliada-fundo.video { flex-direction: column; gap: 14px; padding: 64px 12px 24px; }
+.video-player { width: min(100%, 1100px, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; border: 0; border-radius: 6px; background: #000; }
+.video-externo { color: #fff; }
+
 .produto-layout {
   display: grid;
   gap: 18px;

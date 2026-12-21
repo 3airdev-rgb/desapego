@@ -71,7 +71,7 @@
         p.precoAvistaTexto || 'sem preço',
         p.publicado ? 'publicado' : 'rascunho',
         p.status,
-        `${p.fotos.length} foto(s)`,
+        `${p.fotos.length} foto(s)${p.videoUrl ? ' e vídeo' : ''}`,
         `fila: ${p.filaTamanho}`,
         p.aceitaPix && p.aceitaCartao ? 'Pix e cartão' : p.aceitaPix ? 'só Pix' : p.aceitaCartao ? 'só cartão' : 'pagamento a combinar',
         `${p.visualizacoes} ${p.visualizacoes === 1 ? 'visualização' : 'visualizações'}`,
@@ -98,6 +98,7 @@
     $('descricao').value = p ? p.descricao : '';
     $('precoAvista').value = p && p.precoAvistaCents ? (p.precoAvistaCents / 100).toFixed(2).replace('.', ',') : '';
     $('prazoEntrega').value = p ? p.prazoEntrega : '';
+    $('videoUrl').value = p ? p.videoUrl : '';
     $('publicado').checked = p ? p.publicado : false;
     $('aceitaPix').checked = p ? p.aceitaPix : true;
     $('aceitaCartao').checked = p ? p.aceitaCartao : true;
@@ -202,6 +203,7 @@
       descricao: $('descricao').value,
       precoAvista: $('precoAvista').value,
       prazoEntrega: $('prazoEntrega').value,
+      videoUrl: $('videoUrl').value,
       publicado: $('publicado').checked,
       aceitaPix: $('aceitaPix').checked,
       aceitaCartao: $('aceitaCartao').checked,

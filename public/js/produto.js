@@ -136,6 +136,57 @@
     botaoFechar.focus({ focusVisible: false });
   }
 
+  // Janela com o vídeo do YouTube. O player só é carregado quando a pessoa clica.
+  function abrirVideo(codigo) {
+    const origemFoco = document.activeElement;
+    const resto = [...document.body.children];
+    const fundo = document.createElement('div');
+    fundo.className = 'ampliada-fundo video';
+    fundo.setAttribute('role', 'dialog');
+    fundo.setAttribute('aria-modal', 'true');
+    fundo.setAttribute('aria-label', `Vídeo de ${produto.nome}`);
+
+    const fechar = () => {
+      fundo.remove(); // remover o player também interrompe o vídeo
+      document.removeEventListener('keydown', teclado);
+      resto.forEach((el) => { el.inert = false; });
+      document.body.style.overflow = '';
+      if (origemFoco && origemFoco.focus) origemFoco.focus();
+    };
+    const teclado = (e) => { if (e.key === 'Escape') fechar(); };
+
+    const botaoFechar = document.createElement('button');
+    botaoFechar.type = 'button';
+    botaoFechar.className = 'ampliada-fechar';
+    botaoFechar.textContent = '×';
+    botaoFechar.setAttribute('aria-label', 'Fechar');
+    botaoFechar.addEventListener('click', fechar);
+
+    const player = document.createElement('iframe');
+    player.className = 'video-player';
+    player.title = `Vídeo de ${produto.nome}`;
+    player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    player.allowFullscreen = true;
+    player.referrerPolicy = 'strict-origin-when-cross-origin'; // exigido pelo player do YouTube
+    player.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(codigo)}?autoplay=1&playsinline=1&rel=0`;
+
+    // Alternativa para vídeos cujo dono não permite reprodução em outros sites.
+    const externo = document.createElement('a');
+    externo.className = 'video-externo';
+    externo.href = `https://www.youtube.com/watch?v=${encodeURIComponent(codigo)}`;
+    externo.target = '_blank';
+    externo.rel = 'noopener';
+    externo.textContent = 'Abrir no YouTube';
+
+    fundo.append(botaoFechar, player, externo);
+    fundo.addEventListener('click', (e) => { if (e.target === fundo) fechar(); });
+    resto.forEach((el) => { el.inert = true; }); // mantém o foco dentro da janela
+    document.body.appendChild(fundo);
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', teclado);
+    botaoFechar.focus({ focusVisible: false });
+  }
+
   function renderizarFotos(fotos) {
     const trilho = $('trilho');
     const pontos = $('pontos');
@@ -276,6 +327,8 @@
     $('duvidas').href = produto.whatsappDuvidas;
     renderizarVisualizacoes(produto.visualizacoes || 0);
     renderizarFotos(produto.fotos);
+    $('btnVideo').classList.toggle('oculto', !produto.videoYoutube);
+    $('btnVideo').onclick = () => abrirVideo(produto.videoYoutube);
     renderizarPrecos();
   }
 

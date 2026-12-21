@@ -594,3 +594,38 @@ test('formas de pagamento por produto: item sem cartão não oferece nem aceita 
   assert.equal(p.precos.pix, true);
   assert.ok(p.precos.cartao.length > 0);
 });
+
+test('vídeo do YouTube por produto: aceita os formatos de link, recusa os demais e pode ser removido', async (t) => {
+  const s = await iniciarServidor('link');
+  t.after(() => s.fechar());
+  const { base } = s;
+  const H = { 'Content-Type': 'application/json' };
+  let r = await fetch(`${base}/admin/api/login`, { method: 'POST', headers: H, body: JSON.stringify({ senha: 'senha-teste' }) });
+  const comAdmin = { ...H, Cookie: cookieDe(r) };
+  r = await fetch(`${base}/admin/api/produtos`, { method: 'POST', headers: comAdmin, body: JSON.stringify({ nome: 'Carro', precoAvista: '80.000,00', publicado: true, videoUrl: 'https://youtu.be/dQw4w9WgXcQ?si=abc' }) });
+  assert.equal(r.status, 201);
+  const { id, videoUrl } = await r.json();
+  assert.equal(videoUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  const salvar = (corpo) => fetch(`${base}/admin/api/produtos/${id}`, { method: 'PUT', headers: comAdmin, body: JSON.stringify(corpo) });
+  const publico = async () => (await (await fetch(`${base}/api/produtos/${id}`)).json()).videoYoutube;
+  assert.equal(await publico(), 'dQw4w9WgXcQ');
+
+  for (const link of [
+    'https://www.youtube.com/watch?app=desktop&v=aaaaaaaaaa1&t=10s',
+    'https://m.youtube.com/watch?v=aaaaaaaaaa1',
+    'youtube.com/shorts/aaaaaaaaaa1?feature=share',
+    'https://www.youtube.com/live/aaaaaaaaaa1',
+    'https://www.youtube.com/embed/aaaaaaaaaa1',
+  ]) {
+    await salvar({ videoUrl: '' });
+    assert.equal((await salvar({ videoUrl: link })).status, 200, link);
+    assert.equal(await publico(), 'aaaaaaaaaa1', link);
+  }
+  for (const link of ['https://vimeo.com/123', 'https://youtube.com.golpe.com/watch?v=aaaaaaaaaa1', 'https://www.youtube.com/@canal', 'javascript:alert(1)', 'qualquer coisa']) {
+    assert.equal((await salvar({ videoUrl: link })).status, 400, link);
+  }
+  await salvar({ nome: 'Carro sedã' });
+  assert.equal(await publico(), 'aaaaaaaaaa1', 'edição parcial e links recusados preservam o vídeo');
+  await salvar({ videoUrl: '' });
+  assert.equal(await publico(), null, 'vídeo removido');
+});
